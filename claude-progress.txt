@@ -369,3 +369,42 @@ Claude Color v1.0
 4. Create a project and test AI commands
 
 ---
+
+## 2026-01-18 19:25 - GitHub Repository Created & Packaged
+
+### What was done
+
+**Packaging Updates:**
+- Fixed electron-builder config to include renderer and sidebar files
+- Added dev/production mode detection in index.html
+- Updated postMessage origins for both dev and production
+- Added prebuild:package script to copy sidebar dist
+- Successfully built macOS DMG and ZIP packages
+
+**GitHub Repository:**
+- Created public repo: https://github.com/nickleongerber/claude-color
+- Pushed all code including:
+  - Electron shell with agent host
+  - React sidebar with all components
+  - Penpot submodule with AI adapter
+  - Design knowledge base
+  - All verification scripts
+
+### Build Artifacts
+- electron/out/Claude Color-0.1.0.dmg (100 MB)
+- electron/out/Claude Color-0.1.0-mac.zip (97 MB)
+
+### Current State
+- **Phase:** All phases complete, v1.0 shipped
+- **Status:** Code on GitHub, packages built
+- **Blockers:** None
+
+### To Use
+1. Clone repo with submodules: `git clone --recursive https://github.com/nickleongerber/claude-color`
+2. Run setup: `npm run setup`
+3. Add API key to `electron/.env`: `ANTHROPIC_API_KEY=sk-ant-...`
+4. Start Penpot locally (Docker)
+5. Run dev: `npm run dev`
+6. Or package: `npm run package`
+
+---
