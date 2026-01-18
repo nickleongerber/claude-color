@@ -408,3 +408,65 @@ Claude Color v1.0
 6. Or package: `npm run package`
 
 ---
+
+## 2026-01-18 20:30 - Full End-to-End Integration Verified
+
+### What was done
+
+**Integration Testing:**
+- Created comprehensive Playwright Electron integration tests
+- Fixed deprecated model name (`claude-3-5-sonnet-20241022` → `claude-sonnet-4-20250514`)
+- Fixed JavaScript bug in index.html (SIDEBAR_URL/SIDEBAR_ORIGIN circular reference)
+- Added postMessage-based agent communication for iframe context
+- Added agent message forwarding from main window to sidebar iframe
+
+**All 6 Integration Tests Passing:**
+1. ✅ App window opens with correct title ("Claude Color")
+2. ✅ Sidebar iframe loads with "Claude Color AI" heading
+3. ✅ Sidebar tabs are clickable (Chat, Generate, Critique)
+4. ✅ Penpot webview loads
+5. ✅ Chat input is functional
+6. ✅ AI agent responds to messages (Claude responds via API)
+
+**Communication Flow Verified:**
+```
+Sidebar (iframe) → postMessage → Parent Window → IPC → Main Process
+                                                        ↓
+                                               Anthropic API
+                                                        ↓
+Main Process → IPC → Renderer → postMessage → Sidebar (iframe)
+```
+
+### Key Fixes Made
+
+1. **Model name**: Changed from deprecated `claude-3-5-sonnet-20241022` to `claude-sonnet-4-20250514`
+2. **index.html**: Fixed variable order - SIDEBAR_URL and SIDEBAR_ORIGIN were referencing each other
+3. **App.tsx**: Added postMessage polyfill for `window.claudeColor.agent` when running in iframe
+4. **index.html**: Added agent message forwarding with `onMessage` and `onStreamChunk` handlers
+
+### Files Modified
+
+- electron/src/agent-host.ts - Fixed model name
+- electron/renderer/index.html - Fixed JS bug, added agent forwarding
+- sidebar/src/App.tsx - Added postMessage agent communication
+- tests/electron-integration.spec.ts - Added comprehensive tests
+
+### Current State
+- **Phase:** ALL PHASES COMPLETE + INTEGRATION VERIFIED
+- **Status:** v1.0 fully tested and working
+- **Blockers:** None
+
+### Test Results
+```
+  6 passed (54.5s)
+
+  Tests:
+  - app window opens with correct title
+  - sidebar iframe loads
+  - sidebar tabs are clickable
+  - penpot webview loads
+  - chat input is functional
+  - AI agent responds to message (Claude: "Hello there friend!")
+```
+
+---

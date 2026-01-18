@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './styles/App.css';
 import { Chat } from './components/Chat';
 import { Generate } from './components/Generate';
@@ -8,12 +8,26 @@ import type { ActionMode } from './agent/classifier';
 
 type Mode = 'chat' | 'generate' | 'critique';
 
+// Check if we're in an iframe
+function isInIframe(): boolean {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+// Agent message listeners
+type AgentMessageCallback = (message: unknown) => void;
+const agentMessageListeners: AgentMessageCallback[] = [];
+
 function App() {
   const [mode, setMode] = useState<Mode>('chat');
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectionCount, setSelectionCount] = useState(0);
   const { isAvailable, refreshSelection, selectedShapes } = useBridge();
+  const requestCounterRef = useRef(0);
 
   // Update selection count when selected shapes change
   useEffect(() => {
@@ -29,8 +43,111 @@ function App() {
     return () => clearInterval(interval);
   }, [isAvailable, refreshSelection]);
 
+  // Stream chunk listeners
+  const streamChunkListenersRef = useRef<((chunk: string) => void)[]>([]);
+
+  // Listen for agent messages from parent window (when in iframe)
+  useEffect(() => {
+    if (!isInIframe()) return;
+
+    function handleMessage(event: MessageEvent) {
+      const { type, message, chunk } = event.data || {};
+
+      // Handle agent messages forwarded from parent
+      if (type === 'agent-message' && message) {
+        console.log('[Sidebar] Received agent message:', message);
+        agentMessageListeners.forEach(cb => cb(message));
+
+        // Reset processing state when we get a response
+        if (message.type === 'assistant' || message.type === 'error' || message.type === 'system') {
+          setIsProcessing(false);
+        }
+      }
+
+      // Handle stream chunks
+      if (type === 'agent-stream-chunk' && chunk) {
+        streamChunkListenersRef.current.forEach(cb => cb(chunk));
+      }
+
+      // Handle agent response completion
+      if (type === 'sidebar-agent-response') {
+        const { error, success } = event.data;
+        if (error) {
+          console.error('[Sidebar] Agent error:', error);
+          setIsProcessing(false);
+        }
+        if (success) {
+          console.log('[Sidebar] Agent message sent successfully');
+        }
+      }
+    }
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
+
+  // Expose agent API for Chat component (via window.claudeColor polyfill for iframe)
+  useEffect(() => {
+    if (!isInIframe()) return;
+
+    // Create polyfill for window.claudeColor.agent when in iframe
+    (window as unknown as { claudeColor?: { agent?: unknown } }).claudeColor = {
+      agent: {
+        sendMessage: async (message: string, options?: { mode?: string }) => {
+          const requestId = `agent-${++requestCounterRef.current}-${Date.now()}`;
+          window.parent.postMessage({
+            type: 'sidebar-agent-message',
+            requestId,
+            message,
+            mode: options?.mode || 'direct'
+          }, '*');
+        },
+        onMessage: (callback: AgentMessageCallback) => {
+          agentMessageListeners.push(callback);
+          return () => {
+            const index = agentMessageListeners.indexOf(callback);
+            if (index > -1) agentMessageListeners.splice(index, 1);
+          };
+        },
+        onStreamChunk: (callback: (chunk: string) => void) => {
+          streamChunkListenersRef.current.push(callback);
+          return () => {
+            const index = streamChunkListenersRef.current.indexOf(callback);
+            if (index > -1) streamChunkListenersRef.current.splice(index, 1);
+          };
+        }
+      }
+    };
+
+    return () => {
+      delete (window as unknown as { claudeColor?: unknown }).claudeColor;
+    };
+  }, []);
+
   // Send message to agent
-  async function handleSendMessage(message: string, actionMode: ActionMode) {
+  const handleSendMessage = useCallback(async (message: string, actionMode: ActionMode) => {
+    // In iframe, use postMessage
+    if (isInIframe()) {
+      setIsProcessing(true);
+      try {
+        const requestId = `agent-${++requestCounterRef.current}-${Date.now()}`;
+        window.parent.postMessage({
+          type: 'sidebar-agent-message',
+          requestId,
+          message,
+          mode: actionMode
+        }, '*');
+        // Don't await response - messages come asynchronously
+      } catch (error) {
+        console.error('[Sidebar] Failed to send agent message:', error);
+      } finally {
+        // Keep processing true until agent responds
+        setTimeout(() => setIsProcessing(false), 1000);
+      }
+      return;
+    }
+
+    // Direct Electron context
     if (!window.claudeColor?.agent) {
       console.error('Agent not available');
       return;
@@ -38,54 +155,27 @@ function App() {
 
     setIsProcessing(true);
     try {
-      // Pass mode to agent so it can adjust behavior
       await window.claudeColor.agent.sendMessage(message, { mode: actionMode });
     } finally {
       setIsProcessing(false);
     }
-  }
+  }, []);
 
   // Handle generate request
-  async function handleGenerate(prompt: string) {
-    if (!window.claudeColor?.agent) {
-      console.error('Agent not available');
-      return;
-    }
-
-    setIsProcessing(true);
-    try {
-      // Send generate request with context
-      await window.claudeColor.agent.sendMessage(
-        `Generate mode: Create a design element: ${prompt}. Generate 3 variants with different styles. Mark each variant with [Variant N: description].`,
-        { mode: 'suggest' }
-      );
-    } finally {
-      setIsProcessing(false);
-    }
-  }
+  const handleGenerate = useCallback(async (prompt: string) => {
+    const generateMessage = `Generate mode: Create a design element: ${prompt}. Generate 3 variants with different styles. Mark each variant with [Variant N: description].`;
+    await handleSendMessage(generateMessage, 'suggest');
+  }, [handleSendMessage]);
 
   // Handle critique request
-  async function handleCritique() {
-    if (!window.claudeColor?.agent) {
-      console.error('Agent not available');
-      return;
-    }
+  const handleCritique = useCallback(async () => {
+    const context = selectionCount > 0
+      ? `Analyze the ${selectionCount} selected element(s)`
+      : 'Analyze the current design on canvas';
 
-    setIsProcessing(true);
-    try {
-      // Send critique request
-      const context = selectionCount > 0
-        ? `Analyze the ${selectionCount} selected element(s)`
-        : 'Analyze the current design on canvas';
-
-      await window.claudeColor.agent.sendMessage(
-        `Critique mode: ${context}. Check for accessibility issues first, then color, typography, and layout. Mark issues with [CRITICAL], [WARNING], or [SUGGESTION].`,
-        { mode: 'suggest' }
-      );
-    } finally {
-      setIsProcessing(false);
-    }
-  }
+    const critiqueMessage = `Critique mode: ${context}. Check for accessibility issues first, then color, typography, and layout. Mark issues with [CRITICAL], [WARNING], or [SUGGESTION].`;
+    await handleSendMessage(critiqueMessage, 'suggest');
+  }, [handleSendMessage, selectionCount]);
 
   if (isCollapsed) {
     return (

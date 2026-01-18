@@ -170,11 +170,11 @@
     // Penpot URL - configurable via localStorage or defaults to local dev
     const PENPOT_URL = localStorage.getItem('penpotUrl') || 'https://localhost:3449';
 
-    // Sidebar URL - bundled in production, dev server in development
-    const SIDEBAR_URL = isDev ? SIDEBAR_ORIGIN : './sidebar/index.html';
-
     // Sidebar origin for postMessage - in production, same origin (file://)
-    const SIDEBAR_ORIGIN = isDev ? SIDEBAR_ORIGIN : '*';
+    const SIDEBAR_ORIGIN = isDev ? 'http://localhost:3001' : '*';
+
+    // Sidebar URL - bundled in production, dev server in development
+    const SIDEBAR_URL = isDev ? 'http://localhost:3001' : './sidebar/index.html';
 
     // State
     let sidebarCollapsed = false;
@@ -201,6 +201,32 @@
       // Load sidebar
       sidebarFrameEl.src = SIDEBAR_URL;
       console.log('[Claude Color] Loading sidebar from:', SIDEBAR_URL);
+
+      // Forward agent messages from main process to sidebar iframe
+      if (window.claudeColor?.agent) {
+        console.log('[Claude Color] Setting up agent message forwarding to sidebar');
+
+        // Forward regular messages
+        window.claudeColor.agent.onMessage((message) => {
+          console.log('[Claude Color] Agent message received, forwarding to sidebar:', message);
+          if (sidebarFrameEl?.contentWindow) {
+            sidebarFrameEl.contentWindow.postMessage({
+              type: 'agent-message',
+              message
+            }, SIDEBAR_ORIGIN);
+          }
+        });
+
+        // Forward stream chunks
+        window.claudeColor.agent.onStreamChunk((chunk) => {
+          if (sidebarFrameEl?.contentWindow) {
+            sidebarFrameEl.contentWindow.postMessage({
+              type: 'agent-stream-chunk',
+              chunk
+            }, SIDEBAR_ORIGIN);
+          }
+        });
+      }
 
       // Load Penpot
       webview.src = PENPOT_URL;
@@ -328,12 +354,17 @@
 
     // Listen for messages from sidebar iframe
     window.addEventListener('message', async (event) => {
+      console.log('[Renderer] Message from:', event.origin, 'type:', event.data?.type);
+
       // Only accept messages from sidebar
       // In dev mode, check for localhost:3001; in production, allow file:// or null origins
       const isValidOrigin = isDev
         ? event.origin === 'http://localhost:3001'
         : (event.origin === 'file://' || event.origin === 'null' || event.origin === null);
-      if (!isValidOrigin) return;
+      if (!isValidOrigin) {
+        console.log('[Renderer] Invalid origin, ignoring');
+        return;
+      }
 
       const { type, requestId, command, args, message, mode } = event.data;
 
@@ -369,7 +400,8 @@
 
       // Handle agent message requests from sidebar
       if (type === 'sidebar-agent-message') {
-        console.log('[Sidebar Bridge] Agent message:', message);
+        console.log('[Renderer] Agent message request:', message);
+        console.log('[Renderer] window.claudeColor:', !!window.claudeColor, 'agent:', !!window.claudeColor?.agent);
 
         if (!window.claudeColor?.agent) {
           sidebarFrame.contentWindow.postMessage({

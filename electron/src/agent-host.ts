@@ -319,11 +319,15 @@ export async function runAgentQuery(
   context: CanvasContext,
   window: BrowserWindow
 ): Promise<void> {
+  console.log('[Agent] runAgentQuery called with prompt:', prompt.substring(0, 100));
+
   if (isAgentRunning) {
+    console.log('[Agent] Already running, throwing error');
     throw new Error('Agent is already running');
   }
 
   if (!anthropicClient) {
+    console.log('[Agent] No Anthropic client, sending error');
     // Send helpful error
     window.webContents.send('agent:message', {
       type: 'error',
@@ -331,6 +335,8 @@ export async function runAgentQuery(
     });
     return;
   }
+
+  console.log('[Agent] Starting agent query...');
 
   isAgentRunning = true;
   currentAbortController = new AbortController();
@@ -348,6 +354,7 @@ export async function runAgentQuery(
     let continueLoop = true;
 
     while (continueLoop && !currentAbortController?.signal.aborted) {
+      console.log('[Agent] Calling Anthropic API...');
       const response = await anthropicClient.messages.create({
         model: 'claude-sonnet-4-20250514',
         max_tokens: 4096,
@@ -355,6 +362,7 @@ export async function runAgentQuery(
         tools: CANVAS_TOOLS,
         messages,
       });
+      console.log('[Agent] Got response from Anthropic, stop_reason:', response.stop_reason);
 
       // Process response content
       let hasToolUse = false;

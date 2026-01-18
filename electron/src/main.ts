@@ -175,11 +175,15 @@ function setupIpcHandlers(): void {
 
   // Agent: Send message to Claude
   ipcMain.handle('agent:sendMessage', async (_event, message: string, options?: { mode?: 'direct' | 'suggest' }) => {
+    console.log('[Main] agent:sendMessage received:', message.substring(0, 50), 'options:', options);
+
     if (!mainWindow) {
+      console.log('[Main] No mainWindow');
       throw new Error('Main window not available');
     }
 
     if (isRunning()) {
+      console.log('[Main] Agent already running');
       throw new Error('Agent is already processing a request');
     }
 
@@ -192,11 +196,13 @@ function setupIpcHandlers(): void {
       const pageId = await executeCanvasCommand('getCurrentPageId', []) as string;
       context = { selection, shapes: {}, currentPageId: pageId, mode };
     } catch (error) {
-      console.warn('Could not get canvas context:', error);
+      console.warn('[Main] Could not get canvas context:', error);
     }
 
+    console.log('[Main] Calling runAgentQuery...');
     // Run the agent query (this sends messages via IPC as it streams)
     await runAgentQuery(message, context, mainWindow);
+    console.log('[Main] runAgentQuery completed');
 
     return { success: true };
   });
