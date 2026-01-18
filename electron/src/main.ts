@@ -29,16 +29,12 @@ function createWindow(): void {
     backgroundColor: '#1a1a2e',
   });
 
-  // Load the app
-  if (isDev) {
-    // In development, load from dev servers
-    mainWindow.loadURL(`http://localhost:${PENPOT_PORT}`);
+  // Load the app - always use our renderer which embeds Penpot
+  mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
 
+  if (isDev) {
     // Open DevTools in development
     mainWindow.webContents.openDevTools({ mode: 'detach' });
-  } else {
-    // In production, load from built files
-    mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
 
   // Handle external links

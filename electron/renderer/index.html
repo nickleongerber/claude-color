@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:*">
+  <title>Claude Color</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .penpot-frame {
+      flex: 1;
+      border: none;
+      background: #16213e;
+    }
+
+    .sidebar {
+      width: 380px;
+      background: #0f0f1a;
+      border-left: 1px solid #2a2a4a;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.3s ease;
+    }
+
+    .sidebar.collapsed {
+      width: 48px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      border-bottom: 1px solid #2a2a4a;
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #a78bfa;
+    }
+
+    .sidebar.collapsed .sidebar-title {
+      display: none;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    .toggle-btn:hover {
+      background: #2a2a4a;
+      color: #fff;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .sidebar.collapsed .sidebar-content {
+      display: none;
+    }
+
+    .loading-message {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .loading-message h2 {
+      color: #a78bfa;
+      margin-bottom: 16px;
+      font-size: 18px;
+    }
+
+    .loading-message p {
+      color: #888;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .loading-message code {
+      background: #2a2a4a;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #4ade80;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 24px;
+      padding: 12px 16px;
+      background: #2a2a4a;
+      border-radius: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.connected {
+      background: #4ade80;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Penpot will be loaded here via iframe or webview -->
+    <iframe id="penpot-frame" class="penpot-frame" src="about:blank"></iframe>
+
+    <!-- AI Sidebar -->
+    <div id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Claude Color AI</span>
+        <button class="toggle-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="sidebar-content">
+        <div class="loading-message">
+          <h2>Claude Color</h2>
+          <p>AI-Powered Design Tool</p>
+          <p style="margin-top: 16px;">
+            Start the development server:<br>
+            <code>npm run dev</code>
+          </p>
+          <div class="status-indicator">
+            <div id="status-dot" class="status-dot"></div>
+            <span id="status-text">Connecting to Penpot...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Configuration
+    const PENPOT_URL = 'http://localhost:3000';
+    const SIDEBAR_URL = 'http://localhost:3001';
+
+    // State
+    let sidebarCollapsed = false;
+    let penpotConnected = false;
+
+    // Toggle sidebar
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebarCollapsed = !sidebarCollapsed;
+      sidebar.classList.toggle('collapsed', sidebarCollapsed);
+    }
+
+    // Update status indicator
+    function updateStatus(connected, message) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      dot.classList.toggle('connected', connected);
+      text.textContent = message;
+    }
+
+    // Try to load Penpot
+    async function loadPenpot() {
+      const frame = document.getElementById('penpot-frame');
+
+      try {
+        // Check if Penpot is available
+        const response = await fetch(PENPOT_URL, { method: 'HEAD', mode: 'no-cors' });
+
+        // Load Penpot in the iframe
+        frame.src = PENPOT_URL;
+        penpotConnected = true;
+        updateStatus(true, 'Connected to Penpot');
+      } catch (error) {
+        updateStatus(false, 'Penpot not running. Start with: npm run dev');
+
+        // Retry after 5 seconds
+        setTimeout(loadPenpot, 5000);
+      }
+    }
+
+    // Initialize when DOM is ready
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPenpot();
+
+      // Listen for messages from Penpot
+      window.addEventListener('message', (event) => {
+        if (event.origin !== PENPOT_URL) return;
+
+        // Handle messages from Penpot
+        console.log('Message from Penpot:', event.data);
+      });
+    });
+
+    // Expose API from preload
+    if (window.claudeColor) {
+      console.log('Claude Color API available:', window.claudeColor);
+    }
+  </script>
+</body>
+</html>

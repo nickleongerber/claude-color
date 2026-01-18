@@ -38,7 +38,7 @@
         {
           "id": "p1-penpot-in-electron",
           "name": "Penpot running in Electron",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "canvas renders",
             "shapes editable"
@@ -50,7 +50,7 @@
         {
           "id": "p1-sidebar-shell",
           "name": "Empty sidebar React app",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "sidebar renders",
             "collapsible works"
@@ -64,7 +64,7 @@
         {
           "id": "p1-dev-scripts",
           "name": "Development scripts",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "npm run dev works",
             "hot reload works"
