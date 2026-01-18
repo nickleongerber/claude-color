@@ -1,21 +1,91 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './styles/App.css';
+import { Chat } from './components/Chat';
+import { Generate } from './components/Generate';
+import { Critique } from './components/Critique';
+import { useBridge } from './bridge';
+import type { ActionMode } from './agent/classifier';
 
 type Mode = 'chat' | 'generate' | 'critique';
 
 function App() {
   const [mode, setMode] = useState<Mode>('chat');
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [inputValue, setInputValue] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [selectionCount, setSelectionCount] = useState(0);
+  const { isAvailable, refreshSelection, selectedShapes } = useBridge();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputValue.trim()) return;
+  // Update selection count when selected shapes change
+  useEffect(() => {
+    setSelectionCount(selectedShapes.length);
+  }, [selectedShapes]);
 
-    // Will be implemented in Phase 3
-    console.log('Sending message:', inputValue);
-    setInputValue('');
-  };
+  // Periodically refresh selection
+  useEffect(() => {
+    if (!isAvailable) return;
+
+    refreshSelection();
+    const interval = setInterval(refreshSelection, 2000);
+    return () => clearInterval(interval);
+  }, [isAvailable, refreshSelection]);
+
+  // Send message to agent
+  async function handleSendMessage(message: string, actionMode: ActionMode) {
+    if (!window.claudeColor?.agent) {
+      console.error('Agent not available');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      // Pass mode to agent so it can adjust behavior
+      await window.claudeColor.agent.sendMessage(message, { mode: actionMode });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  // Handle generate request
+  async function handleGenerate(prompt: string) {
+    if (!window.claudeColor?.agent) {
+      console.error('Agent not available');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      // Send generate request with context
+      await window.claudeColor.agent.sendMessage(
+        `Generate mode: Create a design element: ${prompt}. Generate 3 variants with different styles. Mark each variant with [Variant N: description].`,
+        { mode: 'suggest' }
+      );
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  // Handle critique request
+  async function handleCritique() {
+    if (!window.claudeColor?.agent) {
+      console.error('Agent not available');
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      // Send critique request
+      const context = selectionCount > 0
+        ? `Analyze the ${selectionCount} selected element(s)`
+        : 'Analyze the current design on canvas';
+
+      await window.claudeColor.agent.sendMessage(
+        `Critique mode: ${context}. Check for accessibility issues first, then color, typography, and layout. Mark issues with [CRITICAL], [WARNING], or [SUGGESTION].`,
+        { mode: 'suggest' }
+      );
+    } finally {
+      setIsProcessing(false);
+    }
+  }
 
   if (isCollapsed) {
     return (
@@ -74,58 +144,41 @@ function App() {
       {/* Context Indicator */}
       <div className="context-indicator">
         <span className="context-label">Context:</span>
-        <span className="context-value">No selection</span>
+        <span className="context-value">
+          {!isAvailable ? (
+            'Not connected'
+          ) : selectionCount === 0 ? (
+            'No selection'
+          ) : (
+            `${selectionCount} shape${selectionCount !== 1 ? 's' : ''} selected`
+          )}
+        </span>
+        {isProcessing && <span className="processing-indicator">Processing...</span>}
       </div>
 
       {/* Content Area */}
       <div className="sidebar-content">
-        <div className="welcome-message">
-          <h2>Welcome to Claude Color</h2>
-          <p>Your AI-powered design assistant.</p>
-          <ul className="feature-list">
-            <li><strong>Chat:</strong> Ask questions, request edits</li>
-            <li><strong>Generate:</strong> Create new designs</li>
-            <li><strong>Critique:</strong> Get design feedback</li>
-          </ul>
-          <p className="hint">Select elements on the canvas to provide context.</p>
-        </div>
-      </div>
-
-      {/* Input Area */}
-      <form className="input-area" onSubmit={handleSubmit}>
-        <div className="input-container">
-          <input
-            type="text"
-            className="message-input"
-            placeholder={
-              mode === 'chat' ? 'Ask anything...' :
-              mode === 'generate' ? 'Describe what to create...' :
-              'What should I analyze?'
-            }
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+        {mode === 'chat' && (
+          <Chat
+            onSendMessage={handleSendMessage}
+            isProcessing={isProcessing}
+            selectionCount={selectionCount}
           />
-          <button type="submit" className="send-btn" disabled={!inputValue.trim()}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/>
-            </svg>
-          </button>
-        </div>
-        <div className="context-buttons">
-          <button type="button" className="context-btn active">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-              <rect x="2" y="2" width="10" height="10" rx="1" stroke="currentColor" fill="none" strokeWidth="1.5"/>
-            </svg>
-            Selection
-          </button>
-          <button type="button" className="context-btn">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
-              <rect x="1" y="1" width="12" height="12" rx="1" stroke="currentColor" fill="none" strokeWidth="1.5"/>
-            </svg>
-            Screen
-          </button>
-        </div>
-      </form>
+        )}
+        {mode === 'generate' && (
+          <Generate
+            onGenerate={handleGenerate}
+            isProcessing={isProcessing}
+          />
+        )}
+        {mode === 'critique' && (
+          <Critique
+            onCritique={handleCritique}
+            isProcessing={isProcessing}
+            selectionCount={selectionCount}
+          />
+        )}
+      </div>
     </div>
   );
 }

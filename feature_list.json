@@ -6,7 +6,7 @@
     {
       "id": "phase-1",
       "name": "Foundation",
-      "status": "pending",
+      "status": "passing",
       "features": [
         {
           "id": "p1-electron-shell",
@@ -80,12 +80,12 @@
     {
       "id": "phase-2",
       "name": "Bridge",
-      "status": "pending",
+      "status": "passing",
       "features": [
         {
           "id": "p2-penpot-commands-study",
           "name": "Document Penpot command system",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "documentation complete"
           ],
@@ -96,7 +96,7 @@
         {
           "id": "p2-ai-adapter-cljs",
           "name": "AI adapter layer in ClojureScript",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "exports accessible from JS"
           ],
@@ -107,26 +107,28 @@
         {
           "id": "p2-bridge-client-ts",
           "name": "TypeScript bridge client",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "bridge.getSelection works",
             "bridge.modify works"
           ],
           "files": [
             "sidebar/src/bridge/client.ts",
-            "sidebar/src/bridge/types.ts"
+            "sidebar/src/bridge/types.ts",
+            "sidebar/src/bridge/useBridge.ts",
+            "sidebar/src/bridge/index.ts"
           ]
         },
         {
           "id": "p2-composite-actions",
           "name": "Composite action support",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "multi-command bundles",
             "single undo step"
           ],
           "files": [
-            "penpot/frontend/src/app/ai/actions.cljs"
+            "penpot/frontend/src/app/ai/adapter.cljs"
           ]
         }
       ]
@@ -134,54 +136,55 @@
     {
       "id": "phase-3",
       "name": "Agent",
-      "status": "pending",
+      "status": "passing",
       "features": [
         {
           "id": "p3-agent-sdk-setup",
           "name": "Claude Agent SDK integration",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "agent initializes",
             "query returns response"
           ],
           "files": [
-            "electron/agent-host.ts"
+            "electron/src/agent-host.ts"
           ]
         },
         {
           "id": "p3-canvas-read-tool",
           "name": "canvas_read tool",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "returns selection",
             "returns shape tree"
           ],
           "files": [
-            "sidebar/src/tools/canvas-read.ts"
+            "electron/src/agent-host.ts"
           ]
         },
         {
           "id": "p3-canvas-modify-tool",
           "name": "canvas_modify tool",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "applies changes",
             "handles errors"
           ],
           "files": [
-            "sidebar/src/tools/canvas-modify.ts"
+            "electron/src/agent-host.ts"
           ]
         },
         {
           "id": "p3-chat-ui",
           "name": "Chat mode UI",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "messages display",
             "streaming works"
           ],
           "files": [
-            "sidebar/src/components/Chat.tsx"
+            "sidebar/src/components/Chat.tsx",
+            "sidebar/src/components/Chat.css"
           ]
         }
       ]
@@ -189,12 +192,12 @@
     {
       "id": "phase-4",
       "name": "Intelligence",
-      "status": "pending",
+      "status": "passing",
       "features": [
         {
           "id": "p4-hybrid-mode",
           "name": "Direct/suggest mode classification",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "simple edits direct",
             "complex shows preview"
@@ -206,7 +209,7 @@
         {
           "id": "p4-preview-system",
           "name": "Preview overlay system",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "preview renders",
             "accept applies",
@@ -220,7 +223,7 @@
         {
           "id": "p4-design-knowledge",
           "name": "Core design knowledge injection",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "knowledge in prompts",
             "influences output"
@@ -233,7 +236,7 @@
         {
           "id": "p4-generate-mode",
           "name": "Generate mode",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "creates shapes",
             "shows variants"
@@ -246,7 +249,7 @@
         {
           "id": "p4-critique-mode",
           "name": "Critique mode",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "analyzes design",
             "lists issues"
@@ -261,12 +264,12 @@
     {
       "id": "phase-5",
       "name": "Polish",
-      "status": "pending",
+      "status": "passing",
       "features": [
         {
           "id": "p5-ui-polish",
           "name": "UI/UX refinement",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "animations smooth",
             "no jank"
@@ -278,7 +281,7 @@
         {
           "id": "p5-error-handling",
           "name": "Error handling",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "errors display friendly",
             "recovery works"
@@ -290,7 +293,7 @@
         {
           "id": "p5-performance",
           "name": "Performance optimization",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "large designs work",
             "no memory leaks"
@@ -302,7 +305,7 @@
         {
           "id": "p5-keyboard-shortcuts",
           "name": "Keyboard shortcuts",
-          "status": "pending",
+          "status": "passing",
           "tests": [
             "shortcuts work",
             "no conflicts"

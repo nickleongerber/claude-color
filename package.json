@@ -36,9 +36,11 @@
     "clean": "rm -rf node_modules electron/node_modules sidebar/node_modules penpot/frontend/node_modules"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/node": "^25.0.9",
     "concurrently": "^8.2.2",
-    "wait-on": "^7.2.0",
-    "@playwright/test": "^1.41.0"
+    "electron": "^40.0.0",
+    "wait-on": "^7.2.0"
   },
   "engines": {
     "node": ">=18.0.0"

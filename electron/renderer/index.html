@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:*">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' http://localhost:* https://localhost:*; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:* https://localhost:* ws://localhost:* wss://localhost:*; frame-src 'self' http://localhost:* https://localhost:*; child-src 'self' http://localhost:* https://localhost:*">
   <title>Claude Color</title>
   <style>
     * {
@@ -148,44 +148,38 @@
 </head>
 <body>
   <div class="container">
-    <!-- Penpot will be loaded here via iframe or webview -->
-    <iframe id="penpot-frame" class="penpot-frame" src="about:blank"></iframe>
+    <!-- Penpot loaded via webview - Local instance -->
+    <webview id="penpot-webview" class="penpot-frame"
+      src="https://localhost:3449"
+      preload="./penpot-preload.js"
+      nodeintegration="false"
+      webpreferences="contextIsolation=yes"
+      allowpopups="true"></webview>
 
-    <!-- AI Sidebar -->
-    <div id="sidebar" class="sidebar">
-      <div class="sidebar-header">
-        <span class="sidebar-title">Claude Color AI</span>
-        <button class="toggle-btn" onclick="toggleSidebar()" title="Toggle sidebar">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
-          </svg>
-        </button>
-      </div>
-      <div class="sidebar-content">
-        <div class="loading-message">
-          <h2>Claude Color</h2>
-          <p>AI-Powered Design Tool</p>
-          <p style="margin-top: 16px;">
-            Start the development server:<br>
-            <code>npm run dev</code>
-          </p>
-          <div class="status-indicator">
-            <div id="status-dot" class="status-dot"></div>
-            <span id="status-text">Connecting to Penpot...</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- AI Sidebar - loads React app (dev server or bundled) -->
+    <iframe id="sidebar-frame" class="sidebar" frameborder="0"></iframe>
   </div>
 
   <script>
-    // Configuration
-    const PENPOT_URL = 'http://localhost:3000';
-    const SIDEBAR_URL = 'http://localhost:3001';
+    // Configuration - detect production vs dev mode
+    // In production (packaged app), __dirname points to resources
+    // In dev, we use localhost servers
+    const isDev = window.location.protocol === 'file:' ?
+      !window.location.pathname.includes('/app.asar/') : true;
+
+    // Penpot URL - configurable via localStorage or defaults to local dev
+    const PENPOT_URL = localStorage.getItem('penpotUrl') || 'https://localhost:3449';
+
+    // Sidebar URL - bundled in production, dev server in development
+    const SIDEBAR_URL = isDev ? SIDEBAR_ORIGIN : './sidebar/index.html';
+
+    // Sidebar origin for postMessage - in production, same origin (file://)
+    const SIDEBAR_ORIGIN = isDev ? SIDEBAR_ORIGIN : '*';
 
     // State
     let sidebarCollapsed = false;
     let penpotConnected = false;
+    let webview = null;
 
     // Toggle sidebar
     function toggleSidebar() {
@@ -194,44 +188,65 @@
       sidebar.classList.toggle('collapsed', sidebarCollapsed);
     }
 
-    // Update status indicator
+    // Update status indicator (logged only, sidebar has its own UI)
     function updateStatus(connected, message) {
-      const dot = document.getElementById('status-dot');
-      const text = document.getElementById('status-text');
-      dot.classList.toggle('connected', connected);
-      text.textContent = message;
-    }
-
-    // Try to load Penpot
-    async function loadPenpot() {
-      const frame = document.getElementById('penpot-frame');
-
-      try {
-        // Check if Penpot is available
-        const response = await fetch(PENPOT_URL, { method: 'HEAD', mode: 'no-cors' });
-
-        // Load Penpot in the iframe
-        frame.src = PENPOT_URL;
-        penpotConnected = true;
-        updateStatus(true, 'Connected to Penpot');
-      } catch (error) {
-        updateStatus(false, 'Penpot not running. Start with: npm run dev');
-
-        // Retry after 5 seconds
-        setTimeout(loadPenpot, 5000);
-      }
+      console.log('[Status]', connected ? 'Connected' : 'Disconnected', '-', message);
     }
 
     // Initialize when DOM is ready
     document.addEventListener('DOMContentLoaded', () => {
-      loadPenpot();
+      webview = document.getElementById('penpot-webview');
+      const sidebarFrameEl = document.getElementById('sidebar-frame');
 
-      // Listen for messages from Penpot
-      window.addEventListener('message', (event) => {
-        if (event.origin !== PENPOT_URL) return;
+      // Load sidebar
+      sidebarFrameEl.src = SIDEBAR_URL;
+      console.log('[Claude Color] Loading sidebar from:', SIDEBAR_URL);
 
-        // Handle messages from Penpot
-        console.log('Message from Penpot:', event.data);
+      // Load Penpot
+      webview.src = PENPOT_URL;
+      updateStatus(false, 'Loading Penpot...');
+      console.log('[Claude Color] Loading Penpot from:', PENPOT_URL);
+
+      // When webview finishes loading
+      webview.addEventListener('did-finish-load', () => {
+        penpotConnected = true;
+        updateStatus(true, 'Connected to Local Penpot');
+        console.log('[Claude Color] Local Penpot loaded successfully');
+
+        // Notify sidebar of connection
+        setTimeout(() => {
+          const sidebar = document.getElementById('sidebar-frame');
+          if (sidebar?.contentWindow) {
+            console.log('[Claude Color] Notifying sidebar of connection');
+            sidebar.contentWindow.postMessage({
+              type: 'sidebar-connection-status',
+              connected: true,
+              penpotConnected: true
+            }, SIDEBAR_ORIGIN);
+          }
+        }, 500);
+      });
+
+      // Handle webview errors
+      webview.addEventListener('did-fail-load', (event) => {
+        console.error('[Claude Color] Penpot failed to load:', event.errorDescription);
+        updateStatus(false, 'Failed to load Penpot: ' + event.errorDescription);
+      });
+
+      // Listen for IPC messages from the webview preload script
+      webview.addEventListener('ipc-message', (event) => {
+        const { channel, args } = event;
+        console.log('[Webview IPC]', channel, args);
+
+        if (channel === 'claude-color-response') {
+          const data = args[0];
+          handlePenpotResponse(data);
+        }
+      });
+
+      // Console logging from webview
+      webview.addEventListener('console-message', (event) => {
+        console.log('[Penpot]', event.message);
       });
     });
 
@@ -239,6 +254,173 @@
     if (window.claudeColor) {
       console.log('Claude Color API available:', window.claudeColor);
     }
+
+    // =========================================================================
+    // Bridge: Command execution between Main Process and Penpot webview
+    // =========================================================================
+
+    // Pending command requests waiting for responses
+    const pendingCommands = new Map();
+
+    // Handle response from Penpot
+    function handlePenpotResponse(data) {
+      if (data && data.type === 'claude-color-response') {
+        console.log(`[Bridge] Received response for ${data.requestId}:`, data);
+
+        if (window.claudeColor && window.claudeColor.internal && pendingCommands.has(data.requestId)) {
+          window.claudeColor.internal.sendCommandResponse({
+            requestId: data.requestId,
+            result: data.result,
+            error: data.error,
+          });
+          pendingCommands.delete(data.requestId);
+        }
+      }
+    }
+
+    // Listen for commands from main process to execute in Penpot
+    if (window.claudeColor && window.claudeColor.internal) {
+      window.claudeColor.internal.onExecuteCommand(({ requestId, command, args }) => {
+        console.log(`[Bridge] Executing command: ${command}`, args);
+
+        if (!webview || !penpotConnected) {
+          window.claudeColor.internal.sendCommandResponse({
+            requestId,
+            error: 'Penpot not connected',
+          });
+          return;
+        }
+
+        // Store pending request
+        pendingCommands.set(requestId, true);
+
+        // Send command to webview via executeJavaScript
+        const jsCode = `
+          if (window.penpotAIAdapter) {
+            window.penpotAIAdapter.executeCommand('${command}', ${JSON.stringify(args)}, '${requestId}');
+          } else {
+            // Fallback: try to access ClojureScript adapter directly
+            window.postMessage({
+              type: 'claude-color-command',
+              requestId: '${requestId}',
+              command: '${command}',
+              args: ${JSON.stringify(args)}
+            }, '*');
+          }
+        `;
+        webview.executeJavaScript(jsCode).catch(err => {
+          console.error('[Bridge] Execute JS failed:', err);
+          window.claudeColor.internal.sendCommandResponse({
+            requestId,
+            error: 'Failed to execute command: ' + err.message,
+          });
+          pendingCommands.delete(requestId);
+        });
+      });
+    }
+
+    // =========================================================================
+    // Sidebar Bridge: postMessage relay for iframe communication
+    // =========================================================================
+
+    const sidebarFrame = document.getElementById('sidebar-frame');
+    const pendingSidebarRequests = new Map();
+
+    // Listen for messages from sidebar iframe
+    window.addEventListener('message', async (event) => {
+      // Only accept messages from sidebar
+      // In dev mode, check for localhost:3001; in production, allow file:// or null origins
+      const isValidOrigin = isDev
+        ? event.origin === 'http://localhost:3001'
+        : (event.origin === 'file://' || event.origin === 'null' || event.origin === null);
+      if (!isValidOrigin) return;
+
+      const { type, requestId, command, args, message, mode } = event.data;
+
+      // Handle bridge command requests from sidebar
+      if (type === 'sidebar-bridge-command') {
+        console.log('[Sidebar Bridge] Command:', command, args);
+
+        // Check both bridge availability AND Penpot connection
+        if (!window.claudeColor?.bridge || !penpotConnected) {
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-bridge-response',
+            requestId,
+            error: !penpotConnected ? 'Penpot not connected yet' : 'Bridge not available'
+          }, SIDEBAR_ORIGIN);
+          return;
+        }
+
+        try {
+          const result = await window.claudeColor.bridge.executeCommand(command, args || []);
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-bridge-response',
+            requestId,
+            result
+          }, SIDEBAR_ORIGIN);
+        } catch (err) {
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-bridge-response',
+            requestId,
+            error: err.message
+          }, SIDEBAR_ORIGIN);
+        }
+      }
+
+      // Handle agent message requests from sidebar
+      if (type === 'sidebar-agent-message') {
+        console.log('[Sidebar Bridge] Agent message:', message);
+
+        if (!window.claudeColor?.agent) {
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-agent-response',
+            requestId,
+            error: 'Agent not available'
+          }, SIDEBAR_ORIGIN);
+          return;
+        }
+
+        try {
+          await window.claudeColor.agent.sendMessage(message, { mode: mode || 'direct' });
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-agent-response',
+            requestId,
+            success: true
+          }, SIDEBAR_ORIGIN);
+        } catch (err) {
+          sidebarFrame.contentWindow.postMessage({
+            type: 'sidebar-agent-response',
+            requestId,
+            error: err.message
+          }, SIDEBAR_ORIGIN);
+        }
+      }
+
+      // Handle connection check from sidebar
+      if (type === 'sidebar-check-connection') {
+        // Only report connected when BOTH bridge API exists AND Penpot is loaded
+        const connected = !!(window.claudeColor?.bridge) && penpotConnected;
+        console.log('[Sidebar Bridge] Connection check:', { bridgeExists: !!window.claudeColor?.bridge, penpotConnected, connected });
+        sidebarFrame.contentWindow.postMessage({
+          type: 'sidebar-connection-status',
+          connected,
+          penpotConnected
+        }, SIDEBAR_ORIGIN);
+      }
+    });
+
+    // Forward agent messages to sidebar
+    if (window.claudeColor?.agent) {
+      window.claudeColor.agent.onMessage((msg) => {
+        if (sidebarFrame?.contentWindow) {
+          sidebarFrame.contentWindow.postMessage({
+            type: 'agent-message',
+            message: msg
+          }, SIDEBAR_ORIGIN);
+        }
+      });
+    }
+
   </script>
 </body>
 </html>

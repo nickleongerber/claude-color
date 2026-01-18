@@ -12,6 +12,7 @@ out/
 # Electron
 electron/dist/
 electron/out/
+electron/renderer/sidebar/
 
 # Penpot
 penpot/frontend/.shadow-cljs/
@@ -61,3 +62,9 @@ feature_list.json.bak
 
 # Context snapshots (optional - uncomment to ignore)
 # context-snapshot.md
+
+# Playwright
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
