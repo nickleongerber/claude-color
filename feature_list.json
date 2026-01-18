@@ -11,37 +11,69 @@
         {
           "id": "p1-electron-shell",
           "name": "Electron shell boilerplate",
-          "status": "pending",
-          "tests": ["electron launches", "window renders"],
-          "files": ["electron/main.ts", "electron/preload.ts", "electron/package.json"]
+          "status": "passing",
+          "tests": [
+            "electron launches",
+            "window renders"
+          ],
+          "files": [
+            "electron/main.ts",
+            "electron/preload.ts",
+            "electron/package.json"
+          ]
         },
         {
           "id": "p1-penpot-submodule",
           "name": "Penpot git submodule setup",
-          "status": "pending",
-          "tests": ["submodule clones", "penpot builds"],
-          "files": [".gitmodules", "penpot/"]
+          "status": "passing",
+          "tests": [
+            "submodule clones",
+            "penpot builds"
+          ],
+          "files": [
+            ".gitmodules",
+            "penpot/"
+          ]
         },
         {
           "id": "p1-penpot-in-electron",
           "name": "Penpot running in Electron",
           "status": "pending",
-          "tests": ["canvas renders", "shapes editable"],
-          "files": ["electron/main.ts"]
+          "tests": [
+            "canvas renders",
+            "shapes editable"
+          ],
+          "files": [
+            "electron/main.ts"
+          ]
         },
         {
           "id": "p1-sidebar-shell",
           "name": "Empty sidebar React app",
           "status": "pending",
-          "tests": ["sidebar renders", "collapsible works"],
-          "files": ["sidebar/src/App.tsx", "sidebar/src/index.tsx", "sidebar/package.json"]
+          "tests": [
+            "sidebar renders",
+            "collapsible works"
+          ],
+          "files": [
+            "sidebar/src/App.tsx",
+            "sidebar/src/index.tsx",
+            "sidebar/package.json"
+          ]
         },
         {
           "id": "p1-dev-scripts",
           "name": "Development scripts",
           "status": "pending",
-          "tests": ["npm run dev works", "hot reload works"],
-          "files": ["package.json", "scripts/setup.sh", "scripts/dev.sh"]
+          "tests": [
+            "npm run dev works",
+            "hot reload works"
+          ],
+          "files": [
+            "package.json",
+            "scripts/setup.sh",
+            "scripts/dev.sh"
+          ]
         }
       ]
     },
@@ -54,29 +86,48 @@
           "id": "p2-penpot-commands-study",
           "name": "Document Penpot command system",
           "status": "pending",
-          "tests": ["documentation complete"],
-          "files": ["docs/penpot-commands.md"]
+          "tests": [
+            "documentation complete"
+          ],
+          "files": [
+            "docs/penpot-commands.md"
+          ]
         },
         {
           "id": "p2-ai-adapter-cljs",
           "name": "AI adapter layer in ClojureScript",
           "status": "pending",
-          "tests": ["exports accessible from JS"],
-          "files": ["penpot/frontend/src/app/ai/adapter.cljs"]
+          "tests": [
+            "exports accessible from JS"
+          ],
+          "files": [
+            "penpot/frontend/src/app/ai/adapter.cljs"
+          ]
         },
         {
           "id": "p2-bridge-client-ts",
           "name": "TypeScript bridge client",
           "status": "pending",
-          "tests": ["bridge.getSelection works", "bridge.modify works"],
-          "files": ["sidebar/src/bridge/client.ts", "sidebar/src/bridge/types.ts"]
+          "tests": [
+            "bridge.getSelection works",
+            "bridge.modify works"
+          ],
+          "files": [
+            "sidebar/src/bridge/client.ts",
+            "sidebar/src/bridge/types.ts"
+          ]
         },
         {
           "id": "p2-composite-actions",
           "name": "Composite action support",
           "status": "pending",
-          "tests": ["multi-command bundles", "single undo step"],
-          "files": ["penpot/frontend/src/app/ai/actions.cljs"]
+          "tests": [
+            "multi-command bundles",
+            "single undo step"
+          ],
+          "files": [
+            "penpot/frontend/src/app/ai/actions.cljs"
+          ]
         }
       ]
     },
@@ -89,29 +140,49 @@
           "id": "p3-agent-sdk-setup",
           "name": "Claude Agent SDK integration",
           "status": "pending",
-          "tests": ["agent initializes", "query returns response"],
-          "files": ["electron/agent-host.ts"]
+          "tests": [
+            "agent initializes",
+            "query returns response"
+          ],
+          "files": [
+            "electron/agent-host.ts"
+          ]
         },
         {
           "id": "p3-canvas-read-tool",
           "name": "canvas_read tool",
           "status": "pending",
-          "tests": ["returns selection", "returns shape tree"],
-          "files": ["sidebar/src/tools/canvas-read.ts"]
+          "tests": [
+            "returns selection",
+            "returns shape tree"
+          ],
+          "files": [
+            "sidebar/src/tools/canvas-read.ts"
+          ]
         },
         {
           "id": "p3-canvas-modify-tool",
           "name": "canvas_modify tool",
           "status": "pending",
-          "tests": ["applies changes", "handles errors"],
-          "files": ["sidebar/src/tools/canvas-modify.ts"]
+          "tests": [
+            "applies changes",
+            "handles errors"
+          ],
+          "files": [
+            "sidebar/src/tools/canvas-modify.ts"
+          ]
         },
         {
           "id": "p3-chat-ui",
           "name": "Chat mode UI",
           "status": "pending",
-          "tests": ["messages display", "streaming works"],
-          "files": ["sidebar/src/components/Chat.tsx"]
+          "tests": [
+            "messages display",
+            "streaming works"
+          ],
+          "files": [
+            "sidebar/src/components/Chat.tsx"
+          ]
         }
       ]
     },
@@ -124,36 +195,66 @@
           "id": "p4-hybrid-mode",
           "name": "Direct/suggest mode classification",
           "status": "pending",
-          "tests": ["simple edits direct", "complex shows preview"],
-          "files": ["sidebar/src/agent/classifier.ts"]
+          "tests": [
+            "simple edits direct",
+            "complex shows preview"
+          ],
+          "files": [
+            "sidebar/src/agent/classifier.ts"
+          ]
         },
         {
           "id": "p4-preview-system",
           "name": "Preview overlay system",
           "status": "pending",
-          "tests": ["preview renders", "accept applies", "reject clears"],
-          "files": ["sidebar/src/components/Preview.tsx", "penpot/frontend/src/app/ai/preview.cljs"]
+          "tests": [
+            "preview renders",
+            "accept applies",
+            "reject clears"
+          ],
+          "files": [
+            "sidebar/src/components/Preview.tsx",
+            "penpot/frontend/src/app/ai/preview.cljs"
+          ]
         },
         {
           "id": "p4-design-knowledge",
           "name": "Core design knowledge injection",
           "status": "pending",
-          "tests": ["knowledge in prompts", "influences output"],
-          "files": ["knowledge/core/*.md", "sidebar/src/agent/prompts.ts"]
+          "tests": [
+            "knowledge in prompts",
+            "influences output"
+          ],
+          "files": [
+            "knowledge/core/*.md",
+            "sidebar/src/agent/prompts.ts"
+          ]
         },
         {
           "id": "p4-generate-mode",
           "name": "Generate mode",
           "status": "pending",
-          "tests": ["creates shapes", "shows variants"],
-          "files": ["sidebar/src/components/Generate.tsx", "sidebar/src/tools/design-generate.ts"]
+          "tests": [
+            "creates shapes",
+            "shows variants"
+          ],
+          "files": [
+            "sidebar/src/components/Generate.tsx",
+            "sidebar/src/tools/design-generate.ts"
+          ]
         },
         {
           "id": "p4-critique-mode",
           "name": "Critique mode",
           "status": "pending",
-          "tests": ["analyzes design", "lists issues"],
-          "files": ["sidebar/src/components/Critique.tsx", "sidebar/src/tools/design-critique.ts"]
+          "tests": [
+            "analyzes design",
+            "lists issues"
+          ],
+          "files": [
+            "sidebar/src/components/Critique.tsx",
+            "sidebar/src/tools/design-critique.ts"
+          ]
         }
       ]
     },
@@ -166,29 +267,49 @@
           "id": "p5-ui-polish",
           "name": "UI/UX refinement",
           "status": "pending",
-          "tests": ["animations smooth", "no jank"],
-          "files": ["sidebar/src/styles/*.css"]
+          "tests": [
+            "animations smooth",
+            "no jank"
+          ],
+          "files": [
+            "sidebar/src/styles/*.css"
+          ]
         },
         {
           "id": "p5-error-handling",
           "name": "Error handling",
           "status": "pending",
-          "tests": ["errors display friendly", "recovery works"],
-          "files": ["sidebar/src/components/Error.tsx"]
+          "tests": [
+            "errors display friendly",
+            "recovery works"
+          ],
+          "files": [
+            "sidebar/src/components/Error.tsx"
+          ]
         },
         {
           "id": "p5-performance",
           "name": "Performance optimization",
           "status": "pending",
-          "tests": ["large designs work", "no memory leaks"],
-          "files": ["sidebar/src/agent/cache.ts"]
+          "tests": [
+            "large designs work",
+            "no memory leaks"
+          ],
+          "files": [
+            "sidebar/src/agent/cache.ts"
+          ]
         },
         {
           "id": "p5-keyboard-shortcuts",
           "name": "Keyboard shortcuts",
           "status": "pending",
-          "tests": ["shortcuts work", "no conflicts"],
-          "files": ["sidebar/src/hooks/useKeyboard.ts"]
+          "tests": [
+            "shortcuts work",
+            "no conflicts"
+          ],
+          "files": [
+            "sidebar/src/hooks/useKeyboard.ts"
+          ]
         }
       ]
     }
