@@ -1,0 +1,63 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Electron
+electron/dist/
+electron/out/
+
+# Penpot
+penpot/frontend/.shadow-cljs/
+penpot/frontend/resources/public/js/
+penpot/backend/target/
+
+# Sidebar
+sidebar/dist/
+sidebar/.next/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Temporary
+*.tmp
+*.temp
+.cache/
+
+# Backups
+*.bak
+feature_list.json.bak
+
+# Context snapshots (optional - uncomment to ignore)
+# context-snapshot.md

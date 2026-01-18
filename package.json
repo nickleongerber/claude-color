@@ -1,0 +1,52 @@
+{
+  "name": "claude-color",
+  "version": "0.1.0",
+  "description": "AI-Powered Design Tool built on Penpot + Claude Agent SDK",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n penpot,sidebar,electron -c blue,green,yellow \"npm run dev:penpot\" \"npm run dev:sidebar\" \"npm run dev:electron\"",
+    "dev:penpot": "cd penpot/frontend && npx shadow-cljs watch main",
+    "dev:sidebar": "cd sidebar && npm run dev",
+    "dev:electron": "wait-on http://localhost:3000 http://localhost:3001 && cd electron && npm run dev",
+    "build": "npm run build:penpot && npm run build:sidebar && npm run build:electron",
+    "build:penpot": "cd penpot/frontend && npx shadow-cljs release main",
+    "build:sidebar": "cd sidebar && npm run build",
+    "build:electron": "cd electron && npm run build",
+    "package": "npm run build && cd electron && npm run package",
+    "test": "npm run test:sidebar && npm run test:e2e",
+    "test:sidebar": "cd sidebar && npm test",
+    "test:bridge": "cd sidebar && npm test -- --testPathPattern=bridge",
+    "test:tools": "cd sidebar && npm test -- --testPathPattern=tools",
+    "test:agent": "cd sidebar && npm test -- --testPathPattern=agent",
+    "test:e2e": "playwright test",
+    "lint": "npm run lint:sidebar && npm run lint:electron",
+    "lint:sidebar": "cd sidebar && npm run lint",
+    "lint:electron": "cd electron && npm run lint",
+    "lint:fix": "npm run lint:sidebar -- --fix && npm run lint:electron -- --fix",
+    "verify:phase-1": "./scripts/verify-phase-1.sh",
+    "verify:phase-2": "./scripts/verify-phase-2.sh",
+    "verify:phase-3": "./scripts/verify-phase-3.sh",
+    "verify:phase-4": "./scripts/verify-phase-4.sh",
+    "verify:phase-5": "./scripts/verify-phase-5.sh",
+    "verify:all": "npm run verify:phase-1 && npm run verify:phase-2 && npm run verify:phase-3 && npm run verify:phase-4 && npm run verify:phase-5",
+    "snapshot": "./scripts/snapshot-context.sh",
+    "progress": "./scripts/update-progress.sh",
+    "feature": "./scripts/update-feature.sh",
+    "setup": "./scripts/setup.sh",
+    "clean": "rm -rf node_modules electron/node_modules sidebar/node_modules penpot/frontend/node_modules"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "wait-on": "^7.2.0",
+    "@playwright/test": "^1.41.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourorg/claude-color.git"
+  },
+  "author": "Claude Color Team",
+  "license": "MIT"
+}
